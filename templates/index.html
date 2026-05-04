@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Multi-Cipher Encryption Tool</title>
+   <link rel="stylesheet" href="/static/styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+</head>
+<body>
+
+  <header>
+    <h1>Multi-Cipher Encryption Tool</h1>
+    <p>Programming Class Project</p>
+      <nav>
+      <!--Section that links to other webpages -->
+        <a href="/about">Cipher Info</a>
+        <a href="/history">Cipher History</a>
+          <!-- login page
+          <a href="signup.html">Sign up</a>
+          <a href="login.html">Sign in</a>
+          -->
+     </nav>
+  </header>
+
+  <main>
+
+    <!-- Cipher Section -->
+    <section>
+      <h2>Message & Cipher</h2>
+
+      <label for="message">Message</label>
+      <textarea id="message" rows="4" placeholder="Type your message here"></textarea>
+
+      <label for="action">Encode or Decode</label>
+      <select id="action" style="margin-bottom: 15px;">
+        <option value="encode">Encode</option>
+        <option value="decode">Decode</option>
+      </select>
+
+      <label for="cipher">Select Cipher</label>
+      <select id="cipher" onchange="updateUI()">
+        <option value="caesar">Caesar Cipher</option>
+        <option value="vigenere">Vigenère Cipher</option>
+        <option value="morse">Morse Code</option>
+      </select>
+
+      <div id="key-section">
+        <label for="key" id="key-label">Key / Shift</label>
+        <input type="number" id="key" placeholder="Enter shift number">
+      </div>
+
+      <button onclick="runCipher()">Run Cipher</button>
+    </section>
+
+    <!-- Output Section -->
+    <section>
+      <h2>Output</h2>
+      <textarea id="output" rows="4" readonly placeholder="Result will appear here"></textarea>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>© 2026 – Group 4 Cipher Project - CS264</p>
+  </footer>
+
+  <script>
+    function login() {
+      alert("Login functionality not implemented yet.");
+    }
+    function updateUI() {
+      const selectedCipher = document.getElementById("cipher").value;
+      const keySection = document.getElementById("key-section");
+      const keyInput = document.getElementById("key");
+      const keyLabel = document.getElementById("key-label");
+
+      if (selectedCipher === "morse") {
+        // This is to hide the key section for Morse code since it doesn't have a key
+        keySection.style.display = "none";
+      } 
+      else if (selectedCipher === "caesar") {
+        // This changes the section to a number input for Caesar Cipher
+        keySection.style.display = "block";
+        keyLabel.innerText = "Shift Number";
+        keyInput.type = "number"; // Allows numbers instead
+        keyInput.placeholder = "Enter shift number";
+      } 
+      else if (selectedCipher === "vigenere") {
+        // Same thing for Casear, but allows text instead
+        keySection.style.display = "block";
+        keyLabel.innerText = "Keyword";
+        keyInput.type = "text"; // Allows letters (as one would expect)
+        keyInput.placeholder = "Enter keyword (letters only)";
+      }
+    }
+    function runCipher() {
+        // Grab the text from the HTML and pack the text
+        const dataPackage = {
+            message: document.getElementById("message").value, // Grabs the plaintext value. I think.
+            key: document.getElementById("key").value, // Grabs the key value
+            cipher: document.getElementById("cipher").value, // Grabs whatever the cipher is
+            action: document.getElementById("action").value // Grabs "encode" or "decode"
+        };
+
+        // Send the text to Python using fetch()
+        fetch('/process', {
+            method: 'POST', // As far as I understand, this relays the information back to the server. I could just be speaking out of my ass tho
+            headers: {
+                'Content-Type': 'application/json' // Making it known it's a JSON package
+            },
+            body: JSON.stringify(dataPackage) // Im assuming this just converts it into a string for the python to read
+        })
+        .then(response => response.json()) // Wait for Python to unpack it, run the cipher, and reply
+        .then(data => {
+            // Take Python's returned answer and put it in the Output
+            document.getElementById("output").value = data.result;
+            
+            // One the result is acquired this should run
+            const historyRecord = { // This bundles the current data in the encrypter into a single object
+              date: new Date().toLocaleString(), // Gets the date and time
+              action: document.getElementById("action").value, // Gets the type of action
+              cipher: document.getElementById("cipher").value, // Gets the type of cipher
+              message: document.getElementById("message").value, // Gets the plaintext
+              key: document.getElementById("key").value, // Gets the key
+              result: data.result // Gets the encryption
+              };
+
+              let historyVault = JSON.parse(localStorage.getItem("cipherHistory")) || []; // accesses the storage
+              
+              historyVault.unshift(historyRecord); // puts the newly formed object into the storage
+
+              localStorage.setItem("cipherHistory", JSON.stringify(historyVault)); // finalizes the process and saves the object
+        })
+        .catch(error => {
+            // This should just let you know if the Flask server isn't running. If it is running, then something else went wrong.
+            console.error('Error:', error);
+            document.getElementById("output").value = "Error: Could not connect to the Python server. Is app.py running?";
+        });
+    }
+    window.onload = window.onload = function() {
+    // Checks if the history page sent us a a trigger that the replay button was pressed
+    const replayData = JSON.parse(localStorage.getItem("replayPackage"));
+    
+    if (replayData) {
+        // Auto-fill the form with the saved data
+        document.getElementById("action").value = replayData.action; // not gonna repeat most of this stuff since the things in the quotes kinda give it away
+        document.getElementById("cipher").value = replayData.cipher;
+        document.getElementById("message").value = replayData.message;
+        document.getElementById("key").value = replayData.key;
+        
+        // Delete the package so it doesn't auto-fill every time they visit the site
+        localStorage.removeItem("replayPackage");
+    }
+    
+    // Run your normal UI update to fix the key boxes
+    updateUI(); 
+    };
+  </script>
+
+</body>
+</html>
